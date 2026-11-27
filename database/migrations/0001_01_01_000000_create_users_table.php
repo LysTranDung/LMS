@@ -13,12 +13,19 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+            $table->string('student_code')->nullable()->unique();
+            $table->string('employee_code')->nullable()->unique();
+            $table->string('full_name');
             $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('password_hash');
+            $table->string('phone')->nullable();
+            $table->string('role')->default('reader');
+            $table->date('card_expiration_date')->nullable();
+            $table->decimal('unpaid_fine', 10, 2)->default(0);
+            $table->string('status')->default('active');
             $table->rememberToken();
             $table->timestamps();
+            $table->softDeletes();
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
