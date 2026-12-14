@@ -19,24 +19,24 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Invalid email or password credentials.'
+                'message' => 'Invalid email or password credentials.',
             ], 401);
         }
 
         if ($user->status !== 'active') {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Your account has been suspended or blocked.'
+                'message' => 'Your account has been suspended or blocked.',
             ], 403);
         }
 
-        if (!PasswordVerifier::check($user, $request->password)) {
+        if (! PasswordVerifier::check($user, $request->password)) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Invalid email or password credentials.'
+                'message' => 'Invalid email or password credentials.',
             ], 401);
         }
 
@@ -47,8 +47,8 @@ class AuthController extends Controller
             'message' => 'Login successful.',
             'data' => [
                 'token' => $token,
-                'user' => $user
-            ]
+                'user' => $user,
+            ],
         ], 200);
     }
 
@@ -56,7 +56,7 @@ class AuthController extends Controller
     {
         return response()->json([
             'status' => 'success',
-            'data' => $request->user()
+            'data' => $request->user(),
         ], 200);
     }
 
@@ -66,25 +66,25 @@ class AuthController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Logged out successfully.'
+            'message' => 'Logged out successfully.',
         ], 200);
     }
 
     public function changePassword(Request $request)
     {
-    $request->validate([
-        'current_password' => 'required',
-        'new_password' => 'required|string|min:6|confirmed',
-    ]);
+        $request->validate([
+            'current_password' => 'required',
+            'new_password' => 'required|string|min:6|confirmed',
+        ]);
 
-    $user = $request->user();
+        $user = $request->user();
 
-    if (!PasswordVerifier::check($user, $request->current_password)) {
-        return response()->json(['status' => 'error', 'message' => 'Mật khẩu hiện tại không chính xác.'], 422);
-    }
+        if (! PasswordVerifier::check($user, $request->current_password)) {
+            return response()->json(['status' => 'error', 'message' => 'Mật khẩu hiện tại không chính xác.'], 422);
+        }
 
-    $user->update(['password_hash' => Hash::make($request->new_password)]);
+        $user->update(['password_hash' => Hash::make($request->new_password)]);
 
-    return response()->json(['status' => 'success', 'message' => 'Đổi mật khẩu thành công.']);
+        return response()->json(['status' => 'success', 'message' => 'Đổi mật khẩu thành công.']);
     }
 }

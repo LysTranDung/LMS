@@ -1,59 +1,90 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# LMS
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+![CI - Laravel](https://github.com/LysTranDung/LMS/actions/workflows/ci.yml/badge.svg)
+![CD - Docker](https://github.com/LysTranDung/LMS/actions/workflows/cd.yml/badge.svg)
 
-## About Laravel
+Ứng dụng quản lý thư viện được xây dựng bằng Laravel 12. Hướng dẫn dưới đây chạy ứng dụng bằng Docker Compose (PHP/Apache + MySQL).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Yêu cầu
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Docker Desktop đã cài đặt và đang chạy (Windows/macOS), hoặc Docker Engine cùng Docker Compose plugin (Linux).
+- PowerShell hoặc terminal tương đương.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Chạy lần đầu
 
-## Learning Laravel
+Mở terminal tại thư mục dự án:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+```powershell
+Copy-Item .env.docker.example .env.docker
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Mở `.env.docker`, thay các mật khẩu mẫu ở `DB_PASSWORD`, `MYSQL_PASSWORD` và `MYSQL_ROOT_PASSWORD` bằng giá trị của bạn. `DB_PASSWORD` và `MYSQL_PASSWORD` phải giống nhau.
 
-## Laravel Sponsors
+Build image và lấy khóa ứng dụng (lệnh `run` sẽ build image nếu chưa có):
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```powershell
+docker compose run --rm --no-deps app php artisan key:generate --show
+```
 
-### Premium Partners
+Chép giá trị `base64:...` được in ra vào biến `APP_KEY` trong `.env.docker`, sau đó khởi động ứng dụng và tạo bảng:
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```powershell
+docker compose up -d
+docker compose exec app php artisan migrate --force
+```
 
-## Contributing
+Mở [http://localhost:8080](http://localhost:8080).
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Các lệnh thường dùng
 
-## Code of Conduct
+```powershell
+# Xem trạng thái và log
+docker compose ps
+docker compose logs -f app
+docker compose logs -f db
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+# Chạy migration sau khi cập nhật mã nguồn
+docker compose exec app php artisan migrate --force
 
-## Security Vulnerabilities
+# Build lại image và khởi động
+docker compose up -d --build
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# Dừng ứng dụng, vẫn giữ dữ liệu
+docker compose down
+```
 
-## License
+MySQL được lưu trong named volume `lms_database`; file ứng dụng tải lên được lưu trong `lms_storage`. Lệnh `docker compose down` không xóa hai volume này. Muốn xóa cả dữ liệu, chạy `docker compose down -v` (không thể khôi phục dữ liệu sau khi xóa).
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Dữ liệu mẫu
+
+Nếu cần dữ liệu demo trong môi trường phát triển, chạy:
+
+```powershell
+docker compose exec app php artisan db:seed --force
+```
+
+Seeder hiện tạo tài khoản `test@example.com` với mật khẩu `password`. Đây là thông tin mẫu; không sử dụng seeder hoặc tài khoản này trên môi trường thật.
+
+## Lưu ý triển khai
+
+- `.env.docker.example` chỉ dành cho chạy thử cục bộ. Đặt `APP_DEBUG=false`, dùng mật khẩu mạnh và giữ riêng `APP_KEY`/thông tin đăng nhập khi triển khai thật.
+- Không commit `.env.docker`.
+- Dịch vụ MySQL chỉ nằm trong mạng nội bộ Docker, không mở cổng database ra máy host.
+
+## CI/CD trên GitHub Actions
+
+Dự án có hai workflow:
+
+- `.github/workflows/ci.yml`: chạy lint PHP, build frontend, kiểm thử Laravel và build Docker image khi push hoặc tạo Pull Request vào `main`.
+- `.github/workflows/cd.yml`: sau khi CI trên `main` thành công hoặc khi chạy thủ công, build và đẩy image Docker tới GitHub Container Registry (`ghcr.io`).
+
+Để triển khai tự động qua SSH, bật repository variable `ENABLE_SSH_DEPLOY=true` và khai báo các Secrets:
+
+- `SERVER_HOST`
+- `SERVER_USER`
+- `SERVER_SSH_KEY`
+- `SERVER_SSH_PORT` (không bắt buộc, mặc định `22`)
+- `SERVER_APP_PATH`
+- `LMS_IMAGE` (ví dụ `ghcr.io/lystrandung/lms:latest`)
+
+Trong GitHub repository, mở **Settings > Branches**, thêm rule bảo vệ `main`, bật **Require a pull request before merging** và **Require status checks to pass before merging**, chọn trạng thái `Test Laravel application`.

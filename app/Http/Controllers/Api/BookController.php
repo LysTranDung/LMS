@@ -15,9 +15,9 @@ class BookController extends Controller
     {
         $query = Book::with('category');
 
-    if ($request->filled('category_id')) {
-    $query->where('category_id', $request->category_id);
-    }
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -26,9 +26,10 @@ class BookController extends Controller
                     ->orWhere('author', 'like', "%{$search}%")
                     ->orWhere('publisher', 'like', "%{$search}%");
             });
-    }
+        }
 
         $books = $query->paginate(12);
+
         return response()->json(['status' => 'success', 'data' => $books], 200);
     }
 
@@ -62,7 +63,7 @@ class BookController extends Controller
     {
         $book = Book::with('category')->find($id);
 
-        if (!$book) {
+        if (! $book) {
             return response()->json(['status' => 'error', 'message' => 'Book not found.'], 404);
         }
 
@@ -72,7 +73,7 @@ class BookController extends Controller
     public function destroy($id)
     {
         $book = Book::find($id);
-        if (!$book) {
+        if (! $book) {
             return response()->json(['status' => 'error', 'message' => 'Book not found.'], 404);
         }
 
@@ -88,28 +89,29 @@ class BookController extends Controller
         }
 
         $book->delete(); // Soft delete
+
         return response()->json(['status' => 'success', 'message' => 'Book deleted successfully.'], 200);
     }
 
     public function update(Request $request, $id)
     {
-    $book = Book::find($id);
-    if (!$book) {
-        return response()->json(['status' => 'error', 'message' => 'Không tìm thấy đầu sách.'], 404);
-    }
+        $book = Book::find($id);
+        if (! $book) {
+            return response()->json(['status' => 'error', 'message' => 'Không tìm thấy đầu sách.'], 404);
+        }
 
-    $validated = $request->validate([
-        'title' => 'sometimes|string|max:255',
-        'category_id' => 'sometimes|exists:categories,id',
-        'author' => 'sometimes|string|max:150',
-        'publisher' => 'nullable|string|max:150',
-        'publish_year' => 'nullable|integer',
-        'base_price' => 'sometimes|numeric|min:0',
-        'summary' => 'nullable|string',
-    ]);
+        $validated = $request->validate([
+            'title' => 'sometimes|string|max:255',
+            'category_id' => 'sometimes|exists:categories,id',
+            'author' => 'sometimes|string|max:150',
+            'publisher' => 'nullable|string|max:150',
+            'publish_year' => 'nullable|integer',
+            'base_price' => 'sometimes|numeric|min:0',
+            'summary' => 'nullable|string',
+        ]);
 
-    $book->update($validated);
+        $book->update($validated);
 
-    return response()->json(['status' => 'success', 'data' => $book]);
+        return response()->json(['status' => 'success', 'data' => $book]);
     }
 }

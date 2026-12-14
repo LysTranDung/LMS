@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\FinePaymentService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use App\Services\FinePaymentService;
 
 class UserController extends Controller
 {
@@ -19,17 +19,17 @@ class UserController extends Controller
         $query = User::query();
 
         // Lọc theo vai trò: admin, librarian, reader
-        if ($request->has('role') && !empty($request->role)) {
+        if ($request->has('role') && ! empty($request->role)) {
             $query->where('role', $request->role);
         }
 
         // Tìm kiếm đa tiêu chí: Tên, Mã sinh viên, Email
-        if ($request->has('search') && !empty($request->search)) {
+        if ($request->has('search') && ! empty($request->search)) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('full_name', 'like', "%{$search}%")
-                  ->orWhere('student_code', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('student_code', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
             });
         }
 
@@ -37,7 +37,7 @@ class UserController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => $users
+            'data' => $users,
         ], 200);
     }
 
@@ -60,10 +60,13 @@ class UserController extends Controller
         ]);
 
         // RBAC CHECK: Thủ thư chỉ được phép tạo Độc giả (reader)
-        if ($currentUser && $currentUser->role === 'librarian' && $validated['role'] !== 'reader') {
+        if ($currentUser
+            && $currentUser->hasPermission('users.create')
+            && ! $currentUser->hasPermission('users.update')
+            && $validated['role'] !== 'reader') {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Thủ thư chỉ được phép tạo tài khoản Độc giả (reader).'
+                'message' => 'Thủ thư chỉ được phép tạo tài khoản Độc giả (reader).',
             ], 403);
         }
 
@@ -71,7 +74,7 @@ class UserController extends Controller
         if ($validated['role'] === 'reader' && empty($validated['student_code'])) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Tài khoản Độc giả yêu cầu phải có Mã sinh viên (student_code).'
+                'message' => 'Tài khoản Độc giả yêu cầu phải có Mã sinh viên (student_code).',
             ], 422);
         }
 
@@ -88,7 +91,7 @@ class UserController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Tạo tài khoản người dùng thành công.',
-            'data' => $user
+            'data' => $user,
         ], 201);
     }
 
@@ -99,16 +102,16 @@ class UserController extends Controller
     {
         $user = User::with(['borrowRecords.details.bookCopy.book'])->find($id);
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Không tìm thấy người dùng trong hệ thống.'
+                'message' => 'Không tìm thấy người dùng trong hệ thống.',
             ], 404);
         }
 
         return response()->json([
             'status' => 'success',
-            'data' => $user
+            'data' => $user,
         ], 200);
     }
 
@@ -119,10 +122,10 @@ class UserController extends Controller
     {
         $user = User::find($id);
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Không tìm thấy người dùng.'
+                'message' => 'Không tìm thấy người dùng.',
             ], 404);
         }
 
@@ -144,7 +147,7 @@ class UserController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Cập nhật thông tin thành công.',
-            'data' => $user
+            'data' => $user,
         ], 200);
     }
 
@@ -155,24 +158,24 @@ class UserController extends Controller
     {
         $user = User::find($id);
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Không tìm thấy người dùng.'
+                'message' => 'Không tìm thấy người dùng.',
             ], 404);
         }
 
         if ((int) $request->user()->id === (int) $user->id) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Bạn không thể xóa tài khoản đang đăng nhập.'
+                'message' => 'Bạn không thể xóa tài khoản đang đăng nhập.',
             ], 409);
         }
 
         if ($user->unpaid_fine > 0) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Không thể xóa người dùng còn nợ tiền phạt.'
+                'message' => 'Không thể xóa người dùng còn nợ tiền phạt.',
             ], 409);
         }
 
@@ -183,7 +186,7 @@ class UserController extends Controller
         if ($hasActiveLoans) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Không thể xóa người dùng đang có phiếu mượn chưa hoàn tất.'
+                'message' => 'Không thể xóa người dùng đang có phiếu mượn chưa hoàn tất.',
             ], 409);
         }
 
@@ -191,7 +194,7 @@ class UserController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Đã xóa người dùng thành công.'
+            'message' => 'Đã xóa người dùng thành công.',
         ], 200);
     }
 
@@ -200,7 +203,15 @@ class UserController extends Controller
      */
     public function payFine(Request $request, $id, FinePaymentService $finePaymentService)
     {
-        [$user, $payment] = $finePaymentService->settle((int) $id, $request->user()->id);
+        $validated = $request->validate([
+            'amount' => ['nullable', 'numeric', 'min:0.01'],
+        ]);
+
+        [$user, $payment] = $finePaymentService->settle(
+            (int) $id,
+            $request->user()->id,
+            $validated['amount'] ?? null
+        );
 
         return response()->json([
             'status' => 'success',
@@ -219,10 +230,10 @@ class UserController extends Controller
     {
         $user = User::find($id);
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Không tìm thấy người dùng.'
+                'message' => 'Không tìm thấy người dùng.',
             ], 404);
         }
 
@@ -236,7 +247,7 @@ class UserController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => "Gia hạn thẻ thư viện thành công đến ngày {$newExpirationDate}.",
-            'data' => $user
+            'data' => $user,
         ], 200);
     }
 }

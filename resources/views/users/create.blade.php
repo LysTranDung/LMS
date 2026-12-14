@@ -35,7 +35,7 @@
                     <label class="form-label" for="role">Vai trò (*)</label>
                     <select id="role" name="role" class="form-select" required>
                         <option value="reader">Độc giả (Sinh viên)</option>
-                        @if(auth()->user()->role === 'admin')
+                        @if(auth()->user()->hasPermission('users.update'))
                             <option value="librarian">Thủ thư</option>
                             <option value="admin">Quản trị viên (Admin)</option>
                         @endif
@@ -44,7 +44,7 @@
 
                 <div class="form-group">
                     <label class="form-label" for="student_code">Mã sinh viên (Nếu là độc giả)</label>
-                    <input type="text" id="student_code" name="student_code" class="form-control" placeholder="VD: SV68001">
+                    <input type="text" id="student_code" name="student_code" class="form-control" placeholder="VD: SV68001" value="{{ old('student_code') }}">
                 </div>
 
                 <button type="submit" class="btn btn-editorial" style="margin-top: 1rem;">Tạo người dùng</button>

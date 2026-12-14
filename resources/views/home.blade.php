@@ -24,7 +24,7 @@
     </div>
 
     @auth
-        @if(auth()->user()->role === 'reader')
+        @if(auth()->user()->hasPermission('self_loans.view'))
             <div class="card">
                 <div class="card-header">Kệ Sách Cá Nhân</div>
                 <div class="card-body">
@@ -34,7 +34,7 @@
             </div>
         @endif
 
-        @if(in_array(auth()->user()->role, ['librarian', 'admin']))
+        @if(auth()->user()->hasPermission('loans.view'))
             <div class="card">
                 <div class="card-header">Nghiệp Vụ Quầy Mượn Trả</div>
                 <div class="card-body">

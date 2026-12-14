@@ -2,12 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use App\Models\Book;
 use App\Models\BookCopy;
-use App\Models\Category;
 use App\Models\BorrowRecord;
+use App\Models\Category;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class WebAuthenticationTest extends TestCase
@@ -39,7 +40,7 @@ class WebAuthenticationTest extends TestCase
     public function test_legacy_bcrypt_hash_can_log_in_and_is_upgraded(): void
     {
         $user = $this->createUser();
-        $legacyHash = '$2a$' . substr(password_hash('correct-password', PASSWORD_BCRYPT), 4);
+        $legacyHash = '$2a$'.substr(password_hash('correct-password', PASSWORD_BCRYPT), 4);
         $user->update(['password_hash' => $legacyHash]);
 
         $this->post(route('login.store'), [
@@ -49,7 +50,7 @@ class WebAuthenticationTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
         $this->assertNotSame($legacyHash, $user->fresh()->password_hash);
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check(
+        $this->assertTrue(Hash::check(
             'correct-password',
             $user->fresh()->password_hash
         ));
@@ -59,7 +60,7 @@ class WebAuthenticationTest extends TestCase
     {
         $user = $this->createUser();
         $user->update([
-            'password_hash' => '$2a$' . substr(password_hash('correct-password', PASSWORD_BCRYPT), 4),
+            'password_hash' => '$2a$'.substr(password_hash('correct-password', PASSWORD_BCRYPT), 4),
         ]);
 
         $this->postJson('/api/auth/login', [
@@ -237,7 +238,7 @@ class WebAuthenticationTest extends TestCase
             'role' => 'reader',
             'status' => 'active',
         ], $attributes, [
-            'password_hash' => \Illuminate\Support\Facades\Hash::make('correct-password'),
+            'password_hash' => Hash::make('correct-password'),
         ]));
     }
 }

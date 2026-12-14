@@ -17,7 +17,7 @@
                         <th>Mô tả</th>
                         <th>Số lượng sách</th>
                         @auth
-                            @if(in_array(auth()->user()->role, ['admin', 'librarian']))
+                            @if(auth()->user()->hasPermission('categories.manage'))
                                 <th>Hành động</th>
                             @endif
                         @endauth
@@ -31,7 +31,7 @@
                             <td>{{ $category->description ?? 'N/A' }}</td>
                             <td><span class="badge text-bg-warning">{{ $category->books_count ?? 0 }} đầu sách</span></td>
                             @auth
-                                @if(in_array(auth()->user()->role, ['admin', 'librarian']))
+                                @if(auth()->user()->hasPermission('categories.manage'))
                                     <td>
                                         <form action="{{ route('web.categories.destroy', $category->id) }}" method="POST" onsubmit="return confirm('Bạn có chắc muốn xóa thể loại này?');">
                                             @csrf
@@ -43,7 +43,7 @@
                             @endauth
                         </tr>
                     @empty
-                        <tr><td colspan="{{ auth()->check() && in_array(auth()->user()->role, ['admin', 'librarian']) ? 5 : 4 }}" style="text-align: center;">Chưa có thể loại nào.</td></tr>
+                        <tr><td colspan="{{ auth()->check() && auth()->user()->hasPermission('categories.manage') ? 5 : 4 }}" style="text-align: center;">Chưa có thể loại nào.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -51,7 +51,7 @@
     </div>
 
     @auth
-    @if(in_array(auth()->user()->role, ['admin', 'librarian']))
+    @if(auth()->user()->hasPermission('categories.manage'))
     <div>
         <div class="card">
             <div class="card-header">Thêm thể loại mới</div>
@@ -75,5 +75,9 @@
             @endauth
         </div>
     </div>
+</div>
+<div style="margin-top: 1.5rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+    <span style="color: var(--ink-secondary);">Hiển thị {{ $categories->firstItem() ?? 0 }}–{{ $categories->lastItem() ?? 0 }} trong tổng số {{ $categories->total() }} thể loại</span>
+    {{ $categories->links() }}
 </div>
 @endsection

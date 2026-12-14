@@ -29,22 +29,22 @@ class BookCopyController extends Controller
     // Sinh mã vạch hàng loạt cho một đầu sách
     public function generateCopies(Request $request, BookCopyInventoryService $inventory)
     {
-    $request->validate([
-        'book_id' => 'required|exists:books,id',
-        'quantity' => 'required|integer|min:1|max:50',
-    ]);
+        $request->validate([
+            'book_id' => 'required|exists:books,id',
+            'quantity' => 'required|integer|min:1|max:50',
+        ]);
 
-    $book = Book::findOrFail($request->book_id);
-    $createdCopies = $inventory->addCopies($book, (int) $request->quantity);
+        $book = Book::findOrFail($request->book_id);
+        $createdCopies = $inventory->addCopies($book, (int) $request->quantity);
 
-    return response()->json(['status' => 'success', 'data' => $createdCopies], 201);
+        return response()->json(['status' => 'success', 'data' => $createdCopies], 201);
     }
 
     public function showByBarcode($barcode)
     {
         $copy = BookCopy::with('book.category')->where('barcode', $barcode)->first();
 
-        if (!$copy) {
+        if (! $copy) {
             return response()->json(['status' => 'error', 'message' => 'Barcode not found.'], 404);
         }
 
@@ -60,7 +60,7 @@ class BookCopyController extends Controller
         $copy = DB::transaction(function () use ($id, $validated) {
             $copy = BookCopy::query()->lockForUpdate()->find($id);
 
-            if (!$copy) {
+            if (! $copy) {
                 abort(404, 'Không tìm thấy cuốn sách vật lý.');
             }
 

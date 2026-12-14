@@ -34,7 +34,9 @@
                 <th>Tên sách</th>
                 <th>Ngày trả thực tế</th>
                 <th>Tình trạng khi trả</th>
-                <th>Tiền phạt phát sinh</th>
+                <th>Tiền phạt</th>
+                <th>Đã thu</th>
+                <th>Còn nợ</th>
             </tr>
         </thead>
         <tbody>
@@ -45,6 +47,14 @@
                     <td>{{ $detail->actual_return_date ? \Carbon\Carbon::parse($detail->actual_return_date)->format('d/m/Y H:i') : 'Chưa trả' }}</td>
                     <td><span class="badge">{{ $detail->condition_on_return ?? 'Đang mượn' }}</span></td>
                     <td><strong style="color: var(--danger);">{{ number_format($detail->fine_amount ?? 0) }} VNĐ</strong></td>
+                    <td>{{ number_format($detail->paid_fine_amount) }} VNĐ</td>
+                    <td>
+                        @if((float) $detail->outstanding_fine_amount > 0)
+                            <strong style="color: var(--danger);">{{ number_format($detail->outstanding_fine_amount) }} VNĐ</strong>
+                        @else
+                            {{ number_format(0) }} VNĐ
+                        @endif
+                    </td>
                 </tr>
             @endforeach
         </tbody>

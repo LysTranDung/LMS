@@ -17,9 +17,17 @@ class BorrowService
     public function createBorrowRecord(string $studentCode, array $barcodes, int $librarianId): BorrowRecord
     {
         return DB::transaction(function () use ($studentCode, $barcodes, $librarianId) {
+            $barcodes = array_values(array_unique(array_filter($barcodes)));
+            if (count($barcodes) === 0) {
+                abort(422, 'Vui lòng nhập ít nhất một mã vạch sách.');
+            }
+            if (count($barcodes) > config('library.max_borrow_books', 3)) {
+                abort(422, 'Mỗi phiếu chỉ được mượn tối đa '.config('library.max_borrow_books', 3).' cuốn.');
+            }
+
             $student = User::where('student_code', $studentCode)->lockForUpdate()->first();
 
-            if (!$student) {
+            if (! $student) {
                 abort(404, 'Mã sinh viên không tồn tại.');
             }
 
@@ -31,7 +39,7 @@ class BorrowService
                 abort(403, 'Tài khoản độc giả không hoạt động.');
             }
 
-            if (!$student->card_expiration_date) {
+            if (! $student->card_expiration_date) {
                 abort(403, 'Độc giả chưa được cấp thẻ thư viện.');
             }
 
@@ -40,7 +48,7 @@ class BorrowService
             }
 
             if ($student->unpaid_fine > 0) {
-                abort(400, 'Độc giả đang nợ ' . number_format($student->unpaid_fine) . 'đ tiền phạt. Hãy thanh toán trước!');
+                abort(400, 'Độc giả đang nợ '.number_format($student->unpaid_fine).'đ tiền phạt. Hãy thanh toán trước!');
             }
 
             $hasOverdueLoans = BorrowRecord::where('user_id', $student->id)
@@ -77,7 +85,7 @@ class BorrowService
                     ->lockForUpdate()
                     ->first();
 
-                if (!$copy) {
+                if (! $copy) {
                     abort(409, "Cuốn sách mã vạch {$barcode} không sẵn sàng để mượn.");
                 }
 
@@ -103,7 +111,7 @@ class BorrowService
         return DB::transaction(function () use ($barcode, $condition) {
             $copy = BookCopy::where('barcode', $barcode)->lockForUpdate()->first();
 
-            if (!$copy || $copy->status !== 'borrowed') {
+            if (! $copy || $copy->status !== 'borrowed') {
                 abort(409, 'Cuốn sách không ở trạng thái đang mượn.');
             }
 
@@ -112,7 +120,7 @@ class BorrowService
                 ->lockForUpdate()
                 ->first();
 
-            if (!$detail) {
+            if (! $detail) {
                 abort(404, 'Không tìm thấy chi tiết mượn sách.');
             }
 
@@ -157,8 +165,10 @@ class BorrowService
                 ->whereNull('actual_return_date')
                 ->exists();
 
-            if (!$hasUnreturned) {
+            if (! $hasUnreturned) {
                 $detail->borrowRecord->update(['status' => 'returned']);
+            } elseif ($detail->borrowRecord->due_date && $now->gt($detail->borrowRecord->due_date)) {
+                $detail->borrowRecord->update(['status' => 'overdue']);
             }
 
             return $detail;

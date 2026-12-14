@@ -49,7 +49,7 @@ class WebAuthController extends Controller
             ->first();
 
         // 3. Đối soát mật khẩu trực tiếp với thuộc tính password_hash trong CSDL
-        if (!$user || !PasswordVerifier::check($user, $password)) {
+        if (! $user || ! PasswordVerifier::check($user, $password)) {
             return back()->withErrors([
                 $field => 'Thông tin đăng nhập (Email/Mã tài khoản hoặc mật khẩu) không chính xác.',
             ])->onlyInput($field);
@@ -68,7 +68,7 @@ class WebAuthController extends Controller
 
         // 6. Điều hướng theo vai trò (Role-based redirect)
         return $this->redirectBasedOnRole($user->role)
-            ->with('success', 'Đăng nhập thành công! Chào mừng ' . $user->full_name);
+            ->with('success', 'Đăng nhập thành công! Chào mừng '.$user->full_name);
     }
 
     /**

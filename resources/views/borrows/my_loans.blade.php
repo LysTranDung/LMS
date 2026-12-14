@@ -51,4 +51,8 @@
         </tbody>
     </table>
 </div>
+<div style="margin-top: 1rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+    <span style="color: var(--ink-secondary);">Hiển thị {{ $records->firstItem() ?? 0 }}–{{ $records->lastItem() ?? 0 }} trong tổng số {{ $records->total() }} phiếu mượn</span>
+    {{ $records->links() }}
+</div>
 @endsection

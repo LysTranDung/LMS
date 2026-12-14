@@ -20,7 +20,7 @@
 
                     @auth
                         {{-- Menu dành riêng cho Độc giả --}}
-                        @if(auth()->user()->role === 'reader')
+                        @if(auth()->user()->hasPermission('self_loans.view'))
                             <li>
                                 <a class="nav-link {{ request()->is('bookshelves*') ? 'active' : '' }}" href="{{ url('/bookshelves') }}">Kệ sách</a>
                             </li>
@@ -30,7 +30,7 @@
                         @endif
 
                         {{-- Menu dành riêng cho Thủ thư & Admin --}}
-                        @if(in_array(auth()->user()->role, ['librarian', 'admin']))
+                        @if(auth()->user()->hasPermission('loans.view'))
                             <li>
                                 <a class="nav-link {{ request()->is('borrows*') && !request()->is('borrows/my-loans*') ? 'active' : '' }}" href="{{ url('/borrows') }}">Mượn trả</a>
                             </li>
@@ -40,7 +40,7 @@
                         @endif
 
                         {{-- Menu dành riêng cho Admin --}}
-                        @if(auth()->user()->role === 'admin')
+                        @if(auth()->user()->hasPermission('dashboard.view'))
                             <li>
                                 <a class="nav-link {{ request()->is('dashboard*') ? 'active' : '' }}" href="{{ url('/dashboard/stats') }}">Thống kê</a>
                             </li>

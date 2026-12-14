@@ -33,4 +33,25 @@ class BorrowDetail extends Model
     {
         return $this->belongsTo(BookCopy::class, 'book_copy_id');
     }
+
+    public function finePaymentAllocations()
+    {
+        return $this->hasMany(FinePaymentAllocation::class);
+    }
+
+    public function getPaidFineAmountAttribute(): string
+    {
+        $amount = $this->relationLoaded('finePaymentAllocations')
+            ? $this->finePaymentAllocations->sum('amount')
+            : $this->finePaymentAllocations()->sum('amount');
+
+        return number_format((float) $amount, 2, '.', '');
+    }
+
+    public function getOutstandingFineAmountAttribute(): string
+    {
+        $outstanding = max(0, (float) $this->fine_amount - (float) $this->paid_fine_amount);
+
+        return number_format($outstanding, 2, '.', '');
+    }
 }

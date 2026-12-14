@@ -37,7 +37,7 @@ class BorrowController extends Controller
             $search = $request->search;
             $query->whereHas('reader', function ($q) use ($search) {
                 $q->where('student_code', 'like', "%{$search}%")
-                  ->orWhere('full_name', 'like', "%{$search}%");
+                    ->orWhere('full_name', 'like', "%{$search}%");
             });
         }
 
@@ -45,7 +45,7 @@ class BorrowController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => $records
+            'data' => $records,
         ], 200);
     }
 
@@ -57,16 +57,16 @@ class BorrowController extends Controller
     {
         $record = BorrowRecord::with(['reader', 'librarian', 'details.bookCopy.book'])->find($id);
 
-        if (!$record) {
+        if (! $record) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Không tìm thấy phiếu mượn trong hệ thống.'
+                'message' => 'Không tìm thấy phiếu mượn trong hệ thống.',
             ], 404);
         }
 
         return response()->json([
             'status' => 'success',
-            'data' => $record
+            'data' => $record,
         ], 200);
     }
 
@@ -97,12 +97,12 @@ class BorrowController extends Controller
             return response()->json([
                 'status' => 'success',
                 'message' => 'Lập phiếu mượn sách thành công.',
-                'data' => $record->load('details.bookCopy.book')
+                'data' => $record->load('details.bookCopy.book'),
             ], 201);
         } catch (HttpExceptionInterface $e) {
             return response()->json([
                 'status' => 'error',
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], $e->getStatusCode());
         }
     }
@@ -130,12 +130,12 @@ class BorrowController extends Controller
             return response()->json([
                 'status' => 'success',
                 'message' => 'Trả sách và cập nhật tình trạng thành công.',
-                'data' => $detail->load('bookCopy.book', 'borrowRecord.reader')
+                'data' => $detail->load('bookCopy.book', 'borrowRecord.reader'),
             ], 200);
         } catch (HttpExceptionInterface $e) {
             return response()->json([
                 'status' => 'error',
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ], $e->getStatusCode());
         }
     }
@@ -153,7 +153,7 @@ class BorrowController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'data' => $records
+            'data' => $records,
         ], 200);
     }
 
@@ -166,31 +166,33 @@ class BorrowController extends Controller
         return DB::transaction(function () use ($request, $id) {
             $record = BorrowRecord::whereKey($id)->lockForUpdate()->first();
 
-            if (!$record) {
+            if (! $record) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Không tìm thấy phiếu mượn.'
+                    'message' => 'Không tìm thấy phiếu mượn.',
                 ], 404);
             }
 
-            if ($request->user()->role === 'reader' && (int) $record->user_id !== (int) $request->user()->id) {
+            if ($request->user()->hasPermission('self_loans.extend')
+                && ! $request->user()->hasPermission('loans.manage')
+                && (int) $record->user_id !== (int) $request->user()->id) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Bạn không có quyền gia hạn phiếu mượn này.'
+                    'message' => 'Bạn không có quyền gia hạn phiếu mượn này.',
                 ], 403);
             }
 
             if ($record->status !== 'borrowing') {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Phiếu mượn này đã hoàn tất, không thể gia hạn.'
+                    'message' => 'Phiếu mượn này đã hoàn tất, không thể gia hạn.',
                 ], 400);
             }
 
             if (Carbon::now()->gt($record->due_date)) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Phiếu mượn đã quá hạn. Vui lòng mang sách tới quầy trả hoặc nộp phạt!'
+                    'message' => 'Phiếu mượn đã quá hạn. Vui lòng mang sách tới quầy trả hoặc nộp phạt!',
                 ], 400);
             }
 
@@ -205,7 +207,7 @@ class BorrowController extends Controller
             if ($maxExtensions < 1 || $record->due_date->greaterThan($lastDueDateBeforeExtension)) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Phiếu mượn đã sử dụng hết số lần gia hạn cho phép.'
+                    'message' => 'Phiếu mượn đã sử dụng hết số lần gia hạn cho phép.',
                 ], 409);
             }
 
@@ -215,7 +217,7 @@ class BorrowController extends Controller
             return response()->json([
                 'status' => 'success',
                 'message' => "Đã gia hạn mượn sách thành công đến ngày {$newDueDate->format('d/m/Y')}.",
-                'data' => $record
+                'data' => $record,
             ], 200);
         });
     }

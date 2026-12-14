@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use Carbon\Carbon;
 use Closure;
 use Illuminate\Http\Request;
-use Carbon\Carbon;
 
 class CheckCardStatus
 {
@@ -12,18 +12,25 @@ class CheckCardStatus
     {
         $user = $request->user();
 
-        if ($user && $user->role === 'reader') {
+        if ($user && $user->hasPermission('self_loans.view')) {
             if ($user->status !== 'active') {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Tài khoản độc giả đang bị khóa hoặc ngưng hoạt động.'
+                    'message' => 'Tài khoản độc giả đang bị khóa hoặc ngưng hoạt động.',
                 ], 403);
             }
 
-            if ($user->card_expiration_date && Carbon::parse($user->card_expiration_date)->isPast()) {
+            if (! $user->card_expiration_date) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Thẻ thư viện của bạn đã hết hạn. Vui lòng liên hệ Thủ thư để gia hạn!'
+                    'message' => 'Độc giả chưa được cấp thẻ thư viện.',
+                ], 403);
+            }
+
+            if (Carbon::parse($user->card_expiration_date)->endOfDay()->isPast()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Thẻ thư viện của bạn đã hết hạn. Vui lòng liên hệ Thủ thư để gia hạn!',
                 ], 403);
             }
         }

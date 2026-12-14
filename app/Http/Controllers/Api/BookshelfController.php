@@ -30,7 +30,7 @@ class BookshelfController extends Controller
         if ($currentCount >= $maxItems) {
             return response()->json([
                 'status' => 'error',
-                'message' => "Bookshelf capacity reached (Maximum {$maxItems} books allowed)."
+                'message' => "Bookshelf capacity reached (Maximum {$maxItems} books allowed).",
             ], 400);
         }
 

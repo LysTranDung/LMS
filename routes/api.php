@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BookController;
+use App\Http\Controllers\Api\BookCopyController;
+use App\Http\Controllers\Api\BookshelfController;
+use App\Http\Controllers\Api\BorrowController;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\{
-    AuthController, BookController, BookCopyController,
-    BookshelfController, BorrowController, CategoryController, 
-    DashboardController, UserController
-};
 
 /*
 |--------------------------------------------------------------------------
@@ -41,16 +44,16 @@ Route::middleware(['force.json', 'auth:sanctum'])->group(function () {
 
         Route::controller(BorrowController::class)->group(function () {
             Route::get('/borrows/my-loans', 'myLoans');
-            Route::post('/borrows/{id}/extend', 'extendLoan')->whereNumber('id');
-        });
+            Route::post('/borrows/{id}/extend', 'extendLoan')->whereNumber('id')->middleware('permission:self_loans.extend');
+        })->middleware('permission:self_loans.view');
     });
 
     // Phân hệ Thủ thư & Admin (Nghiệp vụ quầy & Quản lý)
-    Route::middleware('role:admin,librarian')->group(function () {
+    Route::middleware('permission:loans.view')->group(function () {
         Route::controller(BorrowController::class)->group(function () {
             Route::get('/borrows', 'index');
-            Route::post('/borrows', 'store');
-            Route::post('/borrows/return', 'returnBook');
+            Route::post('/borrows', 'store')->middleware('permission:loans.create');
+            Route::post('/borrows/return', 'returnBook')->middleware('permission:loans.return');
             Route::get('/borrows/{id}', 'show')->whereNumber('id');
         });
 
@@ -69,16 +72,16 @@ Route::middleware(['force.json', 'auth:sanctum'])->group(function () {
                 'index' => 'api.users.index',
                 'show' => 'api.users.show',
             ]);
-        Route::post('/users', [UserController::class, 'store']);
+        Route::post('/users', [UserController::class, 'store'])->middleware('permission:users.create');
 
         Route::controller(UserController::class)->group(function () {
-            Route::post('/users/{id}/pay-fine', 'payFine')->whereNumber('id');
-            Route::post('/users/{id}/renew-card', 'renewCard')->whereNumber('id');
+            Route::post('/users/{id}/pay-fine', 'payFine')->whereNumber('id')->middleware('permission:fines.collect');
+            Route::post('/users/{id}/renew-card', 'renewCard')->whereNumber('id')->middleware('permission:cards.renew');
         });
     });
 
     // Phân hệ Admin Only
-    Route::middleware('role:admin')->group(function () {
+    Route::middleware('permission:dashboard.view')->group(function () {
         Route::controller(DashboardController::class)->group(function () {
             Route::get('/dashboard/stats', 'stats');
             Route::get('/dashboard/overdue-list', 'overdueList');

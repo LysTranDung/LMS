@@ -6,11 +6,38 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::created(function (User $user) {
+            if (! Schema::hasTable('roles')
+                || ! Schema::hasTable('user_roles')) {
+                return;
+            }
+
+            $roleId = Role::query()->where('name', $user->role)->value('id');
+            if ($roleId) {
+                $user->roles()->syncWithoutDetaching([$roleId]);
+            }
+        });
+
+        static::updated(function (User $user) {
+            if (! $user->wasChanged('role')
+                || ! Schema::hasTable('roles')
+                || ! Schema::hasTable('user_roles')) {
+                return;
+            }
+
+            $roleId = Role::query()->where('name', $user->role)->value('id');
+            $user->roles()->sync($roleId ? [$roleId] : []);
+        });
+    }
 
     protected $table = 'users';
 
@@ -70,5 +97,37 @@ class User extends Authenticatable
     public function finePayments()
     {
         return $this->hasMany(FinePayment::class, 'user_id');
+    }
+
+    public function roles()
+    {
+        return $this->belongsToMany(Role::class, 'user_roles');
+    }
+
+    public function hasPermission(string $permissionCode): bool
+    {
+        if (Schema::hasTable('roles')
+            && Schema::hasTable('permissions')
+            && Schema::hasTable('role_permissions')
+            && Schema::hasTable('user_roles')) {
+            return $this->roles()
+                ->whereHas('permissions', fn ($query) => $query->where('code', $permissionCode))
+                ->exists();
+        }
+
+        return match ($this->role) {
+            'admin' => true,
+            'librarian' => str_starts_with($permissionCode, 'loans.')
+                || str_starts_with($permissionCode, 'books.')
+                || str_starts_with($permissionCode, 'users.')
+                || str_starts_with($permissionCode, 'categories.')
+                || $permissionCode === 'dashboard.view',
+            'reader' => in_array($permissionCode, [
+                'self_loans.view',
+                'self_loans.extend',
+                'bookshelf.manage',
+            ], true),
+            default => false,
+        };
     }
 }

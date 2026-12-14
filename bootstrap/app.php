@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Middleware\CheckCardStatus;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckRole;
+use App\Http\Middleware\ForceJsonResponse;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Middleware;
 
@@ -13,9 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         // Đăng ký Alias cho Middleware
         $middleware->alias([
-            'role' => \App\Http\Middleware\CheckRole::class,
-            'force.json' => \App\Http\Middleware\ForceJsonResponse::class,
-            'check.card' => \App\Http\Middleware\CheckCardStatus::class,
+            'role' => CheckRole::class,
+            'permission' => CheckPermission::class,
+            'force.json' => ForceJsonResponse::class,
+            'check.card' => CheckCardStatus::class,
         ]);
     })
     ->withExceptions(function ($exceptions) {

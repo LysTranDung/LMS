@@ -7,7 +7,7 @@
 
 @section('header-actions')
     @auth
-        @if(in_array(auth()->user()->role, ['librarian', 'admin']))
+        @if(auth()->user()->hasPermission('books.create'))
             <a href="{{ url('/books/create') }}" class="btn btn-editorial">+ Thêm đầu sách mới</a>
         @endif
     @endauth
@@ -62,5 +62,9 @@
             <p>Không tìm thấy đầu sách nào phù hợp.</p>
         </div>
     @endforelse
+</div>
+<div style="margin-top: 1.5rem; display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+    <span style="color: var(--ink-secondary);">Hiển thị {{ $books->firstItem() ?? 0 }}–{{ $books->lastItem() ?? 0 }} trong tổng số {{ $books->total() }} đầu sách</span>
+    {{ $books->withQueryString()->links() }}
 </div>
 @endsection

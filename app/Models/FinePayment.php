@@ -10,11 +10,13 @@ class FinePayment extends Model
         'user_id',
         'paid_by',
         'amount',
+        'balance_after_payment',
         'paid_at',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
+        'balance_after_payment' => 'decimal:2',
         'paid_at' => 'datetime',
     ];
 
@@ -26,5 +28,10 @@ class FinePayment extends Model
     public function paidBy()
     {
         return $this->belongsTo(User::class, 'paid_by');
+    }
+
+    public function allocations()
+    {
+        return $this->hasMany(FinePaymentAllocation::class);
     }
 }

@@ -14,22 +14,22 @@ class CheckRole
      */
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
-        if (!$request->user()) {
+        if (! $request->user()) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Unauthenticated. Please log in.'
+                    'message' => 'Unauthenticated. Please log in.',
                 ], 401);
             }
 
             return redirect()->guest(route('login'));
         }
 
-        if (!in_array($request->user()->role, $roles)) {
+        if (! in_array($request->user()->role, $roles)) {
             if ($request->expectsJson()) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Forbidden. You do not have permission to access this resource.'
+                    'message' => 'Forbidden. You do not have permission to access this resource.',
                 ], 403);
             }
 

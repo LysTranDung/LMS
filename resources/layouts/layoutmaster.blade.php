@@ -324,15 +324,15 @@
                 <div class="collapse navbar-collapse justify-content-end" id="mainNav">
                     <ul class="navbar-nav site-nav gap-lg-1 align-items-lg-center">
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->is('books*') ? 'active' : '' }}" href="{{ url('/books') }}"
-                               @if(request()->is('books*')) aria-current="page" @endif>Sách</a>
+                            <a class="nav-link {{ request()->routeIs('books.index', 'books.show') ? 'active' : '' }}" href="{{ url('/books') }}"
+                               @if(request()->routeIs('books.index', 'books.show')) aria-current="page" @endif>Sách</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link {{ request()->is('categories*') || request()->is('genres*') ? 'active' : '' }}" href="{{ route('categories.index') }}"
                                @if(request()->is('categories*') || request()->is('genres*')) aria-current="page" @endif>Thể loại</a>
                         </li>
                         @auth
-                            @if(auth()->user()->role === 'reader')
+                            @if(auth()->user()->hasPermission('self_loans.view'))
                                 <li class="nav-item">
                                     <a class="nav-link {{ request()->is('bookshelves*') ? 'active' : '' }}" href="{{ route('bookshelves.index') }}"
                                        @if(request()->is('bookshelves*')) aria-current="page" @endif>Kệ sách</a>
@@ -341,27 +341,39 @@
                                     <a class="nav-link {{ request()->is('borrows/my-loans*') ? 'active' : '' }}" href="{{ route('borrows.my_loans') }}"
                                        @if(request()->is('borrows/my-loans*')) aria-current="page" @endif>Lịch sử mượn</a>
                                 </li>
-                            @elseif(in_array(auth()->user()->role, ['admin', 'librarian']))
+                            @elseif(auth()->user()->hasPermission('loans.view'))
                                 <li class="nav-item">
-                                    <a class="nav-link {{ request()->is('borrows*') || request()->is('loans*') ? 'active' : '' }}" href="{{ route('borrows.index') }}"
-                                       @if(request()->is('borrows*') || request()->is('loans*')) aria-current="page" @endif>Mượn trả</a>
+                                    <a class="nav-link {{ request()->routeIs('borrows.index', 'borrows.checkout', 'borrows.checkin', 'borrows.show') || request()->is('loans*') ? 'active' : '' }}" href="{{ route('borrows.index') }}"
+                                       @if(request()->routeIs('borrows.index', 'borrows.checkout', 'borrows.checkin', 'borrows.show') || request()->is('loans*')) aria-current="page" @endif>Mượn trả</a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link {{ request()->is('users*') ? 'active' : '' }}" href="{{ route('users.index') }}"
-                                       @if(request()->is('users*')) aria-current="page" @endif>Độc giả</a>
+                                    <a class="nav-link {{ request()->routeIs('borrows.returns') ? 'active' : '' }}" href="{{ route('borrows.returns') }}"
+                                       @if(request()->routeIs('borrows.returns')) aria-current="page" @endif>Lịch sử trả</a>
                                 </li>
-                                <li class="nav-item">
-                                    <a class="nav-link {{ request()->is('books/create') ? 'active' : '' }}" href="{{ route('books.create') }}"
-                                       @if(request()->is('books/create')) aria-current="page" @endif>Thêm sách</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link {{ request()->is('users/create') ? 'active' : '' }}" href="{{ route('users.create') }}"
-                                       @if(request()->is('users/create')) aria-current="page" @endif>Tạo độc giả</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link {{ request()->is('dashboard*') ? 'active' : '' }}" href="{{ route('dashboard.index') }}"
-                                       @if(request()->is('dashboard*')) aria-current="page" @endif>Dashboard</a>
-                                </li>
+                                @if(auth()->user()->hasPermission('users.view'))
+                                    <li class="nav-item">
+                                        <a class="nav-link {{ request()->routeIs('users.index', 'users.show', 'users.fine_payments.show') ? 'active' : '' }}" href="{{ route('users.index') }}"
+                                           @if(request()->routeIs('users.index', 'users.show', 'users.fine_payments.show')) aria-current="page" @endif>Độc giả</a>
+                                    </li>
+                                @endif
+                                @if(auth()->user()->hasPermission('books.create'))
+                                    <li class="nav-item">
+                                        <a class="nav-link {{ request()->routeIs('books.create', 'books.edit') ? 'active' : '' }}" href="{{ route('books.create') }}"
+                                           @if(request()->routeIs('books.create', 'books.edit')) aria-current="page" @endif>Thêm sách</a>
+                                    </li>
+                                @endif
+                                @if(auth()->user()->hasPermission('users.create'))
+                                    <li class="nav-item">
+                                        <a class="nav-link {{ request()->routeIs('users.create') ? 'active' : '' }}" href="{{ route('users.create') }}"
+                                           @if(request()->routeIs('users.create')) aria-current="page" @endif>Tạo độc giả</a>
+                                    </li>
+                                @endif
+                                @if(auth()->user()->hasPermission('dashboard.view'))
+                                    <li class="nav-item">
+                                        <a class="nav-link {{ request()->is('dashboard*') ? 'active' : '' }}" href="{{ route('dashboard.index') }}"
+                                           @if(request()->is('dashboard*')) aria-current="page" @endif>Dashboard</a>
+                                    </li>
+                                @endif
                             @endif
                         @else
                             <li class="nav-item">

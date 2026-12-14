@@ -87,6 +87,7 @@ class WebResourceController extends Controller
         }
 
         $category->delete();
+
         return redirect()->back()->with('success', 'Đã xóa thể loại sách.');
     }
 
@@ -105,7 +106,13 @@ class WebResourceController extends Controller
             'student_code' => 'nullable|string|unique:users,student_code',
         ]);
 
-        if ($currentUser->role === 'librarian' && $validated['role'] !== 'reader') {
+        if ($validated['role'] === 'reader' && empty($validated['student_code'])) {
+            return redirect()->back()->withInput()->with('error', 'Độc giả bắt buộc phải có mã sinh viên.');
+        }
+
+        if ($currentUser->hasPermission('users.create')
+            && ! $currentUser->hasPermission('users.update')
+            && $validated['role'] !== 'reader') {
             return redirect()->back()->with('error', 'Thủ thư chỉ được phép tạo tài khoản Độc giả.');
         }
 
@@ -120,11 +127,19 @@ class WebResourceController extends Controller
 
     public function payFine($id, FinePaymentService $finePaymentService)
     {
-        [$user, $payment] = $finePaymentService->settle($id, auth()->id());
+        $validated = request()->validate([
+            'amount' => ['nullable', 'numeric', 'min:0.01'],
+        ]);
 
-        return redirect()->back()->with(
+        [$user, $payment] = $finePaymentService->settle(
+            $id,
+            auth()->id(),
+            $validated['amount'] ?? null
+        );
+
+        return redirect()->route('users.fine_payments.show', [$user->id, $payment->id])->with(
             'success',
-            "Đã thu ".number_format($payment->amount)." VNĐ tiền phạt của độc giả {$user->full_name}."
+            'Đã thu '.number_format($payment->amount)." VNĐ tiền phạt của độc giả {$user->full_name}."
         );
     }
 

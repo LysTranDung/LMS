@@ -7,7 +7,7 @@
 
 @section('header-actions')
     @auth
-        @if(in_array(auth()->user()->role, ['librarian', 'admin']))
+        @if(auth()->user()->hasPermission('books.update'))
             <a href="{{ url('/books/' . $book->id . '/edit') }}" class="btn btn-editorial-outline">Chỉnh sửa</a>
         @endif
     @endauth
@@ -15,7 +15,7 @@
 @endsection
 
 @section('content')
-<div style="display: grid; grid-template-columns: {{ auth()->check() && in_array(auth()->user()->role, ['librarian', 'admin']) ? '2fr 1fr' : '1fr' }}; gap: 1.5rem;">
+<div style="display: grid; grid-template-columns: {{ auth()->check() && auth()->user()->hasPermission('book_copies.manage') ? '2fr 1fr' : '1fr' }}; gap: 1.5rem;">
     <div>
         <div class="card" style="margin-bottom: 1.5rem;">
             <div class="card-header">Thông tin chi tiết</div>
@@ -35,7 +35,7 @@
                 <p style="color: var(--ink-secondary); font-size: 0.95rem;">{{ $book->summary ?? 'Chưa có thông tin tóm tắt.' }}</p>
 
                 @auth
-                    @if(auth()->user()->role === 'reader')
+                    @if(auth()->user()->hasPermission('bookshelf.manage'))
                         <form action="{{ route('web.bookshelves.store') }}" method="POST" style="margin-top: 1.5rem;">
                             @csrf
                             <input type="hidden" name="book_id" value="{{ $book->id }}">
@@ -50,7 +50,7 @@
     </div>
 
     @auth
-    @if(in_array(auth()->user()->role, ['librarian', 'admin']))
+    @if(auth()->user()->hasPermission('book_copies.manage'))
     <div>
         <div class="card">
             <div class="card-header">Danh sách cuốn sách (Barcodes)</div>
