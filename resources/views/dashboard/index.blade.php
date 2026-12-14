@@ -130,4 +130,41 @@
         </div>
     </div>
 </div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; margin-top: 1.5rem;">
+    <div class="card">
+        <div class="card-header">Xu hướng mượn – trả theo tháng</div>
+        <div class="table-wrap" style="border: 0; box-shadow: none;">
+            <table class="table">
+                <thead><tr><th>Tháng</th><th>Lượt mượn</th><th>Lượt trả</th></tr></thead>
+                <tbody>
+                @forelse($monthlyActivity as $month)
+                    <tr>
+                        <td>{{ $month['month'] }}</td>
+                        <td>{{ $month['loans'] }}</td>
+                        <td>{{ $month['returns'] }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="3" style="text-align: center;">Không có dữ liệu trong kỳ.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">Đầu sách được mượn nhiều trong kỳ</div>
+        <div class="table-wrap" style="border: 0; box-shadow: none;">
+            <table class="table">
+                <thead><tr><th>Đầu sách</th><th>Lượt mượn</th></tr></thead>
+                <tbody>
+                @forelse($popularBooks as $book)
+                    <tr><td>{{ $book->title }}</td><td>{{ $book->loans }}</td></tr>
+                @empty
+                    <tr><td colspan="2" style="text-align: center;">Không có lượt mượn trong kỳ.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 @endsection

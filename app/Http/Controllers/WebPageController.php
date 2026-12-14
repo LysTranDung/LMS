@@ -14,6 +14,7 @@ use App\Services\FinePaymentService;
 use App\Services\ReportDateRange;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -179,14 +180,25 @@ class WebPageController extends Controller
             'from' => $from->toDateString(),
             'to' => $to->toDateString(),
         ];
+        $monthlyActivity = $this->monthlyActivityTrend($from, $to);
+        $popularBooks = $this->popularBooksInPeriod($from, $to);
 
-        return view('dashboard.index', compact('stats', 'overdueRecords', 'recentPayments', 'period'));
+        return view('dashboard.index', compact(
+            'stats',
+            'overdueRecords',
+            'recentPayments',
+            'period',
+            'monthlyActivity',
+            'popularBooks'
+        ));
     }
 
     public function exportDashboardStats(Request $request, ReportDateRange $dateRange): StreamedResponse
     {
         ['from' => $from, 'to' => $to] = $dateRange->resolve($request);
         $stats = $this->dashboardStatistics($from, $to);
+        $monthlyActivity = $this->monthlyActivityTrend($from, $to);
+        $popularBooks = $this->popularBooksInPeriod($from, $to);
         $labels = [
             'total_books' => 'Tổng đầu sách',
             'total_copies' => 'Tổng bản sách',
@@ -209,7 +221,7 @@ class WebPageController extends Controller
             'fines_collected_in_period' => 'Tiền phạt thu trong kỳ',
         ];
 
-        return response()->streamDownload(function () use ($stats, $labels, $from, $to) {
+        return response()->streamDownload(function () use ($stats, $labels, $monthlyActivity, $popularBooks, $from, $to) {
             $output = fopen('php://output', 'w');
             fwrite($output, "\xEF\xBB\xBF");
             fputcsv($output, ['Báo cáo thống kê thư viện'], ';');
@@ -219,6 +231,18 @@ class WebPageController extends Controller
 
             foreach ($labels as $key => $label) {
                 fputcsv($output, [$label, $stats[$key]], ';');
+            }
+
+            fputcsv($output, [], ';');
+            fputcsv($output, ['Xu hướng theo tháng', 'Lượt mượn', 'Lượt trả'], ';');
+            foreach ($monthlyActivity as $month) {
+                fputcsv($output, [$month['month'], $month['loans'], $month['returns']], ';');
+            }
+
+            fputcsv($output, [], ';');
+            fputcsv($output, ['Đầu sách được mượn nhiều trong kỳ', 'Lượt mượn'], ';');
+            foreach ($popularBooks as $book) {
+                fputcsv($output, [$book->title, $book->loans], ';');
             }
 
             fclose($output);
@@ -262,5 +286,67 @@ class WebPageController extends Controller
                 ? FinePayment::whereBetween('paid_at', [$from, $to])->sum('amount')
                 : 0,
         ];
+    }
+
+    private function monthlyActivityTrend(Carbon $from, Carbon $to): array
+    {
+        $months = [];
+        for ($month = $from->copy()->startOfMonth(); $month->lte($to); $month->addMonth()) {
+            $key = $month->format('Y-m');
+            $months[$key] = [
+                'month' => $month->format('m/Y'),
+                'loans' => 0,
+                'returns' => 0,
+            ];
+        }
+
+        $loanDays = DB::table('borrow_records')
+            ->selectRaw('DATE(borrow_date) as activity_date, COUNT(*) as total')
+            ->whereNull('deleted_at')
+            ->whereBetween('borrow_date', [$from, $to])
+            ->groupBy('activity_date')
+            ->get();
+
+        foreach ($loanDays as $day) {
+            $key = Carbon::parse($day->activity_date)->format('Y-m');
+            if (isset($months[$key])) {
+                $months[$key]['loans'] += (int) $day->total;
+            }
+        }
+
+        $returnDays = DB::table('borrow_details')
+            ->selectRaw('DATE(actual_return_date) as activity_date, COUNT(*) as total')
+            ->whereNotNull('actual_return_date')
+            ->whereBetween('actual_return_date', [$from, $to])
+            ->groupBy('activity_date')
+            ->get();
+
+        foreach ($returnDays as $day) {
+            $key = Carbon::parse($day->activity_date)->format('Y-m');
+            if (isset($months[$key])) {
+                $months[$key]['returns'] += (int) $day->total;
+            }
+        }
+
+        return array_values($months);
+    }
+
+    private function popularBooksInPeriod(Carbon $from, Carbon $to)
+    {
+        return DB::table('borrow_details')
+            ->join('book_copies', 'book_copies.id', '=', 'borrow_details.book_copy_id')
+            ->join('books', 'books.id', '=', 'book_copies.book_id')
+            ->join('borrow_records', 'borrow_records.id', '=', 'borrow_details.borrow_record_id')
+            ->whereNull('book_copies.deleted_at')
+            ->whereNull('books.deleted_at')
+            ->whereNull('borrow_records.deleted_at')
+            ->whereBetween('borrow_records.borrow_date', [$from, $to])
+            ->select('books.title')
+            ->selectRaw('COUNT(borrow_details.id) as loans')
+            ->groupBy('books.id', 'books.title')
+            ->orderByDesc('loans')
+            ->orderBy('books.title')
+            ->limit(10)
+            ->get();
     }
 }

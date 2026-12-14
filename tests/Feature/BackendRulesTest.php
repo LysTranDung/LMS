@@ -526,7 +526,13 @@ class BackendRulesTest extends TestCase
             ->assertOk()
             ->assertViewHas('stats', fn (array $stats) => $stats['loans_in_period'] === 1
                 && $stats['returns_in_period'] === 1
-                && (float) $stats['fines_collected_in_period'] === 5000.0);
+                && (float) $stats['fines_collected_in_period'] === 5000.0)
+            ->assertViewHas('monthlyActivity', fn (array $trend) => $trend === [
+                ['month' => '04/2026', 'loans' => 1, 'returns' => 1],
+            ])
+            ->assertViewHas('popularBooks', fn ($books) => $books->count() === 1
+                && $books->first()->title === 'Report Period Book'
+                && $books->first()->loans === 1);
 
         $export = $this->get(route('dashboard.export', $filters))
             ->assertOk()
@@ -534,6 +540,8 @@ class BackendRulesTest extends TestCase
             ->assertDownload('lms-report-2026-04-01-2026-04-30.csv');
         $csv = $export->streamedContent();
         $this->assertStringContainsString('Lượt mượn trong kỳ', $csv);
+        $this->assertStringContainsString('Xu hướng theo tháng', $csv);
+        $this->assertStringContainsString('Đầu sách được mượn nhiều trong kỳ', $csv);
         $this->assertStringContainsString('2026-04-01', $csv);
         $this->assertStringContainsString('2026-04-30', $csv);
 

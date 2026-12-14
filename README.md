@@ -91,6 +91,6 @@ Trong GitHub repository, mở **Settings > Branches**, thêm rule bảo vệ `ma
 
 ## Báo cáo và API
 
-Trang **Báo cáo & Thống kê** mặc định thống kê hoạt động từ đầu tháng đến hôm nay. Có thể chọn ngày bắt đầu/kết thúc để xem lượt mượn, lượt trả, tiền phạt đã thu và độc giả mới trong kỳ; nút **Tải báo cáo CSV** xuất các chỉ số thống kê hiện tại cùng khoảng ngày đã chọn.
+Trang **Báo cáo & Thống kê** mặc định thống kê hoạt động từ đầu tháng đến hôm nay. Có thể chọn ngày bắt đầu/kết thúc để xem lượt mượn, lượt trả, tiền phạt đã thu, độc giả mới, xu hướng theo tháng và đầu sách được mượn nhiều trong kỳ; nút **Tải báo cáo CSV** xuất các chỉ số và bảng phân tích theo khoảng ngày đã chọn.
 
 Các endpoint danh sách lịch sử mượn cá nhân, thể loại và phiếu quá hạn trả metadata phân trang của Laravel. Có thể dùng tham số `page` để chuyển trang; mặc định mỗi trang có 15 bản ghi.
