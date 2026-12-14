@@ -18,7 +18,7 @@ jobs:
     env:
       APP_ENV: testing
       APP_DEBUG: true
-      APP_KEY: base64:dGVzdC1rZXktZm9yLWdpdGh1Yi1hY3Rpb25zLXRlc3Rpbmc=
+      APP_KEY: base64:Z2l0aHViLWFjdGlvbnMtdGVzdGluZy1rZXktMjAyNiE=
       DB_CONNECTION: sqlite
       DB_DATABASE: ":memory:"
       CACHE_STORE: array
