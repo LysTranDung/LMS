@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 class BorrowService
 {
+    public function __construct(private readonly FineCalculator $fineCalculator) {}
+
     /**
      * Lập phiếu mượn sách (Có lock chống mượn trùng)
      */
@@ -126,18 +128,15 @@ class BorrowService
 
             $now = Carbon::now();
             $dueDate = Carbon::parse($detail->borrowRecord->due_date);
-            $fine = 0;
-
-            // 1. Phạt trễ hạn
-            if ($now->gt($dueDate)) {
-                $daysLate = (int) ceil($dueDate->diffInHours($now) / 24);
-                $fine += $daysLate * config('library.late_fee_per_day', 5000);
-            }
-
-            // 2. Phạt hỏng/mất sách dựa vào base_price
             $basePrice = $copy->book->base_price ?? 100000;
             $rate = config("library.damage_rates.{$condition}", 0);
-            $fine += $basePrice * $rate;
+            $fine = $this->fineCalculator->calculate(
+                $dueDate,
+                $now,
+                (float) $basePrice,
+                (float) config('library.late_fee_per_day', 5000),
+                (float) $rate
+            );
 
             $detail->update([
                 'actual_return_date' => $now,

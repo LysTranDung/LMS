@@ -71,16 +71,26 @@ Route::middleware('auth')->group(function () {
         });
 
         // Quản lý người dùng Views
-        Route::get('/users', [WebPageController::class, 'usersIndex'])->name('users.index');
-        Route::get('/users/create', [WebPageController::class, 'createUser'])->name('users.create');
+        Route::get('/users', [WebPageController::class, 'usersIndex'])
+            ->middleware('permission:users.view')
+            ->name('users.index');
+        Route::get('/users/create', [WebPageController::class, 'createUser'])
+            ->middleware('permission:users.create')
+            ->name('users.create');
         Route::get('/users/{userId}/fine-payments/{paymentId}', [WebPageController::class, 'finePaymentShow'])
             ->whereNumber('userId')
             ->whereNumber('paymentId')
             ->name('users.fine_payments.show');
-        Route::get('/users/{id}', [WebPageController::class, 'userShow'])->whereNumber('id')->name('users.show');
+        Route::get('/users/{id}', [WebPageController::class, 'userShow'])
+            ->whereNumber('id')
+            ->middleware('permission:users.view')
+            ->name('users.show');
     });
 
     // Dashboard Báo cáo Admin
+    Route::get('/dashboard/stats/export', [WebPageController::class, 'exportDashboardStats'])
+        ->middleware('permission:dashboard.view')
+        ->name('dashboard.export');
     Route::get('/dashboard/stats', [WebPageController::class, 'dashboardStats'])
         ->middleware('permission:dashboard.view')
         ->name('dashboard.index');

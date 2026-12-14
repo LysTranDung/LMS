@@ -60,24 +60,40 @@ Route::middleware(['force.json', 'auth:sanctum'])->group(function () {
         Route::controller(BookCopyController::class)->group(function () {
             Route::get('/book-copies', 'index');
             Route::get('/book-copies/{barcode}', 'showByBarcode');
-            Route::post('/book-copies/generate', 'generateCopies');
-            Route::patch('/book-copies/{id}/status', 'updateStatus')->whereNumber('id');
+            Route::post('/book-copies/generate', 'generateCopies')->middleware('permission:book_copies.manage');
+            Route::patch('/book-copies/{id}/status', 'updateStatus')
+                ->whereNumber('id')
+                ->middleware('permission:book_copies.manage');
         });
 
-        // Tự động tạo CRUD routes cho Books và Users bằng apiResource
-        Route::apiResource('books', BookController::class)->except(['index', 'show']);
+        Route::post('/books', [BookController::class, 'store'])->middleware('permission:books.create');
+        Route::put('/books/{id}', [BookController::class, 'update'])
+            ->whereNumber('id')
+            ->middleware('permission:books.update');
+        Route::patch('/books/{id}', [BookController::class, 'update'])
+            ->whereNumber('id')
+            ->middleware('permission:books.update');
+        Route::delete('/books/{id}', [BookController::class, 'destroy'])
+            ->whereNumber('id')
+            ->middleware('permission:books.delete');
+
         Route::apiResource('users', UserController::class)
             ->only(['index', 'show'])
             ->names([
                 'index' => 'api.users.index',
                 'show' => 'api.users.show',
-            ]);
+            ])
+            ->middleware('permission:users.view');
         Route::post('/users', [UserController::class, 'store'])->middleware('permission:users.create');
 
         Route::controller(UserController::class)->group(function () {
             Route::post('/users/{id}/pay-fine', 'payFine')->whereNumber('id')->middleware('permission:fines.collect');
             Route::post('/users/{id}/renew-card', 'renewCard')->whereNumber('id')->middleware('permission:cards.renew');
         });
+    });
+
+    Route::middleware('permission:categories.manage')->group(function () {
+        Route::apiResource('categories', CategoryController::class)->except(['index']);
     });
 
     // Phân hệ Admin Only
@@ -87,7 +103,17 @@ Route::middleware(['force.json', 'auth:sanctum'])->group(function () {
             Route::get('/dashboard/overdue-list', 'overdueList');
         });
 
-        Route::apiResource('users', UserController::class)->except(['index', 'show', 'store']);
-        Route::apiResource('categories', CategoryController::class)->except(['index']);
+        Route::put('/users/{id}', [UserController::class, 'update'])
+            ->whereNumber('id')
+            ->middleware('permission:users.update')
+            ->name('api.users.update');
+        Route::patch('/users/{id}', [UserController::class, 'update'])
+            ->whereNumber('id')
+            ->middleware('permission:users.update')
+            ->name('api.users.patch');
+        Route::delete('/users/{id}', [UserController::class, 'destroy'])
+            ->whereNumber('id')
+            ->middleware('permission:users.delete')
+            ->name('api.users.destroy');
     });
 });

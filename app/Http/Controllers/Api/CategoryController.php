@@ -10,7 +10,7 @@ class CategoryController extends Controller
 {
     public function index()
     {
-        $categories = Category::withCount('books')->get();
+        $categories = Category::withCount('books')->paginate(15);
 
         return response()->json(['status' => 'success', 'data' => $categories], 200);
     }

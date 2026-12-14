@@ -39,7 +39,7 @@
                 <div class="card-header">Nghiệp Vụ Quầy Mượn Trả</div>
                 <div class="card-body">
                     <p style="color: var(--ink-secondary); font-size: 0.95rem;">Xử lý quét mã vạch mượn sách, nhận trả sách và tự động hạch toán tiền phạt.</p>
-                    <a href="{{ url('/borrows') }}" class="btn btn-editorial" style="width: 100%;">Mở quầy lưu thông &rarr;</a>
+                    <a href="{{ url('/borrows') }}" class="btn btn-editorial-outline" style="width: 100%;">Mở quầy lưu thông &rarr;</a>
                 </div>
             </div>
         @endif

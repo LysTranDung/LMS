@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Schema;
 
 class FinePaymentService
 {
+    public function __construct(private readonly FinePaymentAllocationPlanner $allocationPlanner) {}
+
     public function reconcileOutstandingBalance(int $userId): User
     {
         return DB::transaction(function () use ($userId) {
@@ -97,20 +99,19 @@ class FinePaymentService
                 'paid_at' => now(),
             ]);
 
-            $unallocatedCents = $amountCents;
-            foreach ($outstandingDetails as [$detail, $remainingCents]) {
-                $allocatedCents = min($remainingCents, $unallocatedCents);
-                if ($allocatedCents <= 0) {
-                    continue;
-                }
-
+            $allocationPlan = $this->allocationPlanner->allocate(
+                $amountCents,
+                array_column($outstandingDetails, 1)
+            );
+            foreach ($allocationPlan['allocations'] as $index => $allocatedCents) {
+                [$detail] = $outstandingDetails[$index];
                 $payment->allocations()->create([
                     'borrow_detail_id' => $detail->id,
                     'amount' => $this->fromCents($allocatedCents),
                 ]);
-                $unallocatedCents -= $allocatedCents;
             }
 
+            $unallocatedCents = $allocationPlan['unallocated_cents'];
             if ($unallocatedCents > 0) {
                 $payment->allocations()->create([
                     'description' => 'Khoản phạt chưa gắn với chi tiết phiếu mượn',

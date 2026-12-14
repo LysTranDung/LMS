@@ -5,7 +5,28 @@
 @section('page-title', 'Báo Cáo & Thống Kê Thư Viện')
 @section('page-subtitle', 'Tổng quan hoạt động lưu thông tài liệu và tình hình nợ phạt.')
 
+@section('header-actions')
+    <a href="{{ route('dashboard.export', $period) }}" class="btn btn-editorial-outline">Tải báo cáo CSV</a>
+@endsection
+
 @section('content')
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-body">
+        <form action="{{ route('dashboard.index') }}" method="GET" style="display: flex; gap: 1rem; align-items: end; flex-wrap: wrap;">
+            <div>
+                <label class="form-label" for="from">Từ ngày</label>
+                <input class="form-control" type="date" id="from" name="from" value="{{ $period['from'] }}">
+            </div>
+            <div>
+                <label class="form-label" for="to">Đến ngày</label>
+                <input class="form-control" type="date" id="to" name="to" value="{{ $period['to'] }}">
+            </div>
+            <button type="submit" class="btn btn-editorial">Lọc báo cáo</button>
+            <a href="{{ route('dashboard.index') }}" class="btn btn-editorial-outline">Tháng này</a>
+        </form>
+    </div>
+</div>
+
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 2rem;">
     <div class="card">
         <div class="card-body">
@@ -57,6 +78,18 @@
     </div>
 </div>
 
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-header">
+        Hoạt động trong kỳ {{ \Carbon\Carbon::parse($period['from'])->format('d/m/Y') }}–{{ \Carbon\Carbon::parse($period['to'])->format('d/m/Y') }}
+    </div>
+    <div class="card-body" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
+        <div><strong>{{ $stats['loans_in_period'] }}</strong><br><span style="color: var(--ink-secondary);">Lượt mượn</span></div>
+        <div><strong>{{ $stats['returns_in_period'] }}</strong><br><span style="color: var(--ink-secondary);">Lượt trả</span></div>
+        <div><strong>{{ number_format($stats['fines_collected_in_period']) }}đ</strong><br><span style="color: var(--ink-secondary);">Tiền phạt đã thu</span></div>
+        <div><strong>{{ $stats['readers_created_in_period'] }}</strong><br><span style="color: var(--ink-secondary);">Độc giả mới</span></div>
+    </div>
+</div>
+
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
     <div class="card">
         <div class="card-header">Phiếu mượn quá hạn</div>
@@ -78,7 +111,7 @@
         </div>
     </div>
     <div class="card">
-        <div class="card-header">Thu tiền phạt gần đây</div>
+        <div class="card-header">Khoản thu trong kỳ</div>
         <div class="table-wrap" style="border: 0; box-shadow: none;">
             <table class="table">
                 <thead><tr><th>Thời gian</th><th>Độc giả</th><th>Số tiền</th></tr></thead>

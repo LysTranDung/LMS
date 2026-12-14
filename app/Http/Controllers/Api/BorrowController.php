@@ -149,7 +149,8 @@ class BorrowController extends Controller
         $records = BorrowRecord::with(['details.bookCopy.book'])
             ->where('user_id', $request->user()->id)
             ->orderBy('id', 'desc')
-            ->get();
+            ->paginate(15)
+            ->withQueryString();
 
         return response()->json([
             'status' => 'success',

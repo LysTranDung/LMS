@@ -13,6 +13,7 @@ use App\Services\BorrowService;
 use App\Services\FinePaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class BackendRulesTest extends TestCase
@@ -38,6 +39,18 @@ class BackendRulesTest extends TestCase
         $this->actingAs($librarian, 'sanctum')
             ->getJson('/api/dashboard/stats')
             ->assertOk();
+    }
+
+    public function test_legacy_permission_fallback_does_not_grant_unassigned_write_permissions(): void
+    {
+        $librarian = $this->createUser(['role' => 'librarian']);
+        Schema::shouldReceive('hasTable')->andReturn(false);
+
+        $this->assertTrue($librarian->hasPermission('users.view'));
+        $this->assertTrue($librarian->hasPermission('users.create'));
+        $this->assertFalse($librarian->hasPermission('users.update'));
+        $this->assertFalse($librarian->hasPermission('users.delete'));
+        $this->assertFalse($librarian->hasPermission('books.delete'));
     }
 
     public function test_reader_cannot_open_staff_web_pages(): void
@@ -78,6 +91,38 @@ class BackendRulesTest extends TestCase
             'password' => 'correct-password',
             'role' => 'admin',
         ])->assertForbidden();
+    }
+
+    public function test_librarian_cannot_use_admin_only_api_permissions(): void
+    {
+        $librarian = $this->createUser(['role' => 'librarian']);
+        $reader = $this->createUser([
+            'email' => 'protected-reader@example.test',
+        ]);
+        $category = Category::create(['name' => 'Protected API']);
+        $book = Book::create([
+            'category_id' => $category->id,
+            'title' => 'Protected Book',
+            'author' => 'Test Author',
+            'base_price' => 25000,
+            'total_quantity' => 1,
+            'available_quantity' => 1,
+        ]);
+
+        $this->actingAs($librarian, 'sanctum')
+            ->putJson("/api/users/{$reader->id}", [
+                'role' => 'admin',
+            ])
+            ->assertForbidden();
+
+        $this->deleteJson("/api/users/{$reader->id}")
+            ->assertForbidden();
+
+        $this->deleteJson("/api/books/{$book->id}")
+            ->assertForbidden();
+
+        $this->assertSame('reader', $reader->fresh()->role);
+        $this->assertDatabaseHas('books', ['id' => $book->id]);
     }
 
     public function test_fine_payment_clears_full_balance_and_records_payment(): void
@@ -425,6 +470,77 @@ class BackendRulesTest extends TestCase
         $this->patchJson("/api/book-copies/{$copy->id}/status", ['status' => 'available'])
             ->assertStatus(409);
         $this->assertDatabaseHas('books', ['id' => $book->id, 'available_quantity' => 0]);
+    }
+
+    public function test_dashboard_filters_report_metrics_and_exports_the_selected_period(): void
+    {
+        $this->travelTo(now()->setDate(2026, 4, 15)->setTime(12, 0));
+        $admin = $this->createUser(['role' => 'admin']);
+        $reader = $this->createUser(['role' => 'reader']);
+        $librarian = $this->createUser(['role' => 'librarian']);
+        $category = Category::create(['name' => 'Report period']);
+        $book = Book::create([
+            'category_id' => $category->id,
+            'title' => 'Report Period Book',
+            'author' => 'Test Author',
+            'base_price' => 100000,
+            'total_quantity' => 1,
+            'available_quantity' => 1,
+        ]);
+        $copy = BookCopy::create([
+            'book_id' => $book->id,
+            'barcode' => 'REPORT-PERIOD-001',
+            'status' => 'available',
+        ]);
+        $record = BorrowRecord::create([
+            'user_id' => $reader->id,
+            'librarian_id' => $librarian->id,
+            'borrow_date' => '2026-04-05 10:00:00',
+            'due_date' => '2026-04-19 10:00:00',
+            'status' => 'returned',
+        ]);
+        BorrowRecord::create([
+            'user_id' => $reader->id,
+            'librarian_id' => $librarian->id,
+            'borrow_date' => '2026-03-20 10:00:00',
+            'due_date' => '2026-04-03 10:00:00',
+            'status' => 'returned',
+        ]);
+        BorrowDetail::create([
+            'borrow_record_id' => $record->id,
+            'book_copy_id' => $copy->id,
+            'actual_return_date' => '2026-04-10 10:00:00',
+            'condition_on_return' => 'intact',
+            'fine_amount' => 0,
+        ]);
+        FinePayment::create([
+            'user_id' => $reader->id,
+            'paid_by' => $librarian->id,
+            'amount' => 5000,
+            'paid_at' => '2026-04-11 10:00:00',
+        ]);
+
+        $filters = ['from' => '2026-04-01', 'to' => '2026-04-30'];
+        $this->actingAs($admin)
+            ->get(route('dashboard.index', $filters))
+            ->assertOk()
+            ->assertViewHas('stats', fn (array $stats) => $stats['loans_in_period'] === 1
+                && $stats['returns_in_period'] === 1
+                && (float) $stats['fines_collected_in_period'] === 5000.0);
+
+        $export = $this->get(route('dashboard.export', $filters))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8')
+            ->assertDownload('lms-report-2026-04-01-2026-04-30.csv');
+        $csv = $export->streamedContent();
+        $this->assertStringContainsString('Lượt mượn trong kỳ', $csv);
+        $this->assertStringContainsString('2026-04-01', $csv);
+        $this->assertStringContainsString('2026-04-30', $csv);
+
+        $this->get(route('dashboard.index', [
+            'from' => '2026-04-30',
+            'to' => '2026-04-01',
+        ]))->assertSessionHasErrors(['to']);
     }
 
     private function createUser(array $attributes = []): User

@@ -117,11 +117,22 @@ class User extends Authenticatable
 
         return match ($this->role) {
             'admin' => true,
-            'librarian' => str_starts_with($permissionCode, 'loans.')
-                || str_starts_with($permissionCode, 'books.')
-                || str_starts_with($permissionCode, 'users.')
-                || str_starts_with($permissionCode, 'categories.')
-                || $permissionCode === 'dashboard.view',
+            'librarian' => in_array($permissionCode, [
+                'dashboard.view',
+                'loans.view',
+                'loans.create',
+                'loans.return',
+                'loans.manage',
+                'books.view',
+                'books.create',
+                'books.update',
+                'categories.manage',
+                'users.view',
+                'users.create',
+                'fines.collect',
+                'cards.renew',
+                'book_copies.manage',
+            ], true),
             'reader' => in_array($permissionCode, [
                 'self_loans.view',
                 'self_loans.extend',
