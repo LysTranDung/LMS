@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Book;
 use App\Models\BookCopy;
-use App\Models\Bookshelf;
 use App\Models\BorrowDetail;
 use App\Models\BorrowRecord;
 use App\Models\Category;
