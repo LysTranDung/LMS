@@ -24,6 +24,16 @@ class WebAuthenticationTest extends TestCase
             ->assertSee('Về trang chủ');
     }
 
+    public function test_login_form_uses_https_when_render_proxy_forwards_https(): void
+    {
+        $this->withHeaders([
+            'X-Forwarded-Proto' => 'https',
+            'X-Forwarded-Host' => 'lms-60b8.onrender.com',
+        ])->get('/login')
+            ->assertOk()
+            ->assertSee('https://lms-60b8.onrender.com/login', false);
+    }
+
     public function test_active_user_can_log_in_by_email_and_reach_home(): void
     {
         $user = $this->createUser();
