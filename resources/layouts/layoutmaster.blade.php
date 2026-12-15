@@ -332,16 +332,7 @@
                                @if(request()->is('categories*') || request()->is('genres*')) aria-current="page" @endif>Thể loại</a>
                         </li>
                         @auth
-                            @if(auth()->user()->hasPermission('self_loans.view'))
-                                <li class="nav-item">
-                                    <a class="nav-link {{ request()->is('bookshelves*') ? 'active' : '' }}" href="{{ route('bookshelves.index') }}"
-                                       @if(request()->is('bookshelves*')) aria-current="page" @endif>Kệ sách</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link {{ request()->is('borrows/my-loans*') ? 'active' : '' }}" href="{{ route('borrows.my_loans') }}"
-                                       @if(request()->is('borrows/my-loans*')) aria-current="page" @endif>Lịch sử mượn</a>
-                                </li>
-                            @elseif(auth()->user()->hasPermission('loans.view'))
+                            @if(auth()->user()->hasPermission('loans.view'))
                                 <li class="nav-item">
                                     <a class="nav-link {{ request()->routeIs('borrows.index', 'borrows.checkout', 'borrows.checkin', 'borrows.show') || request()->is('loans*') ? 'active' : '' }}" href="{{ route('borrows.index') }}"
                                        @if(request()->routeIs('borrows.index', 'borrows.checkout', 'borrows.checkin', 'borrows.show') || request()->is('loans*')) aria-current="page" @endif>Mượn trả</a>
@@ -374,6 +365,15 @@
                                            @if(request()->is('dashboard*')) aria-current="page" @endif>Dashboard</a>
                                     </li>
                                 @endif
+                            @elseif(auth()->user()->hasPermission('self_loans.view'))
+                                <li class="nav-item">
+                                    <a class="nav-link {{ request()->is('bookshelves*') ? 'active' : '' }}" href="{{ route('bookshelves.index') }}"
+                                           @if(request()->is('bookshelves*')) aria-current="page" @endif>Kệ sách</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link {{ request()->is('borrows/my-loans*') ? 'active' : '' }}" href="{{ route('borrows.my_loans') }}"
+                                           @if(request()->is('borrows/my-loans*')) aria-current="page" @endif>Lịch sử mượn</a>
+                                </li>
                             @endif
                         @else
                             <li class="nav-item">

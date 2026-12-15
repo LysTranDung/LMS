@@ -24,6 +24,7 @@ FROM php:8.3-apache
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
+        ca-certificates \
         libicu-dev \
         libonig-dev \
         libzip-dev \
@@ -54,6 +55,7 @@ RUN mkdir -p \
         storage/app/public \
         bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache \
+    && php artisan view:clear \
     && php artisan package:discover --ansi \
     && php artisan storage:link
 

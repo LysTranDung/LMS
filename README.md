@@ -3,37 +3,23 @@
 ![CI - Laravel](https://github.com/LysTranDung/LMS/actions/workflows/ci.yml/badge.svg)
 ![CD - Docker](https://github.com/LysTranDung/LMS/actions/workflows/cd.yml/badge.svg)
 
-Ứng dụng quản lý thư viện được xây dựng bằng Laravel 12. Hướng dẫn dưới đây chạy ứng dụng bằng Docker Compose (PHP/Apache + MySQL).
+Ứng dụng quản lý thư viện được xây dựng bằng Laravel 12. Docker Compose chạy PHP/Apache và kết nối tới MySQL của XAMPP đang chạy trên máy host.
 
 ## Yêu cầu
 
 - Docker Desktop đã cài đặt và đang chạy (Windows/macOS), hoặc Docker Engine cùng Docker Compose plugin (Linux).
+- MySQL trong XAMPP đang chạy; `.env` đã cấu hình đúng database mà ứng dụng XAMPP đang sử dụng.
 - PowerShell hoặc terminal tương đương.
 
-## Chạy lần đầu
+## Chạy với Docker
 
-Mở terminal tại thư mục dự án:
-
-```powershell
-Copy-Item .env.docker.example .env.docker
-```
-
-Mở `.env.docker`, thay các mật khẩu mẫu ở `DB_PASSWORD`, `MYSQL_PASSWORD` và `MYSQL_ROOT_PASSWORD` bằng giá trị của bạn. `DB_PASSWORD` và `MYSQL_PASSWORD` phải giống nhau.
-
-Build image và lấy khóa ứng dụng (lệnh `run` sẽ build image nếu chưa có):
+Mở terminal tại thư mục dự án và khởi động container app:
 
 ```powershell
-docker compose run --rm --no-deps app php artisan key:generate --show
+docker compose up -d --build app
 ```
 
-Chép giá trị `base64:...` được in ra vào biến `APP_KEY` trong `.env.docker`, sau đó khởi động ứng dụng và tạo bảng:
-
-```powershell
-docker compose up -d
-docker compose exec app php artisan migrate --force
-```
-
-Mở [http://localhost:8080](http://localhost:8080).
+Compose lấy thông tin database và `APP_KEY` từ `.env`; bên trong container, `DB_HOST` được đổi thành `host.docker.internal`. Mở [http://localhost:8080](http://localhost:8080). Không chạy migration hoặc seeder trên database dùng chung nếu chưa kiểm tra trạng thái và sao lưu.
 
 ## Các lệnh thường dùng
 
@@ -43,8 +29,8 @@ docker compose ps
 docker compose logs -f app
 docker compose logs -f db
 
-# Chạy migration sau khi cập nhật mã nguồn
-docker compose exec app php artisan migrate --force
+# Kiểm tra trạng thái migration (chỉ đọc)
+docker compose exec app php artisan migrate:status
 
 # Build lại image và khởi động
 docker compose up -d --build
@@ -55,15 +41,9 @@ docker compose down
 
 MySQL được lưu trong named volume `lms_database`; file ứng dụng tải lên được lưu trong `lms_storage`. Lệnh `docker compose down` không xóa hai volume này. Muốn xóa cả dữ liệu, chạy `docker compose down -v` (không thể khôi phục dữ liệu sau khi xóa).
 
-## Dữ liệu mẫu
+## Database Docker riêng
 
-Nếu cần dữ liệu demo trong môi trường phát triển, chạy:
-
-```powershell
-docker compose exec app php artisan db:seed --force
-```
-
-Seeder hiện tạo tài khoản `test@example.com` với mật khẩu `password`. Đây là thông tin mẫu; không sử dụng seeder hoặc tài khoản này trên môi trường thật.
+Compose vẫn giữ service MySQL riêng để dùng khi cần, nhưng app mặc định kết nối tới MySQL XAMPP. Không chạy seeder khi app đang kết nối tới database XAMPP.
 
 ## Lưu ý triển khai
 

@@ -6,15 +6,14 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     env_file:
-      - .env.docker
+      - .env
     environment:
-      DB_HOST: db
-      DB_PORT: 3306
+      APP_URL: http://localhost:8080
+      DB_HOST: host.docker.internal
+      DB_PORT: "3306"
+      SESSION_COOKIE: lms_docker_session
     ports:
       - "8080:80"
-    depends_on:
-      db:
-        condition: service_healthy
     volumes:
       - lms_storage:/var/www/html/storage
 

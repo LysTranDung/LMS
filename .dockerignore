@@ -14,4 +14,5 @@ public/storage
 database/database.sqlite
 storage/logs/*.log
 bootstrap/cache/*.php
+storage/framework/views/*.php
 tests
